@@ -1,5 +1,6 @@
 @echo OFF
 setlocal
+REM SPDX-License-Identifier: BSD-2-Clause
 REM Copyright Sphinx Confluence Builder Contributors (AUTHORS)
 
 REM find python

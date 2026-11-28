@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: BSD-2-Clause
 # Copyright Sphinx Confluence Builder Contributors (AUTHORS)
 
 DOC_DIR := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
