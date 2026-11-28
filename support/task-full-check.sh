@@ -60,6 +60,7 @@ cfg_envs=(
     py315-sphinx92-release
     pylint
     ruff
+    spdx
 )
 
 envs=$(IFS=, ; echo "${cfg_envs[*]}")
