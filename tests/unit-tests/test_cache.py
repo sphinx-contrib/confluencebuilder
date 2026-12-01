@@ -17,7 +17,7 @@ class TestCache(ConfluenceTestCase):
         builds = []
 
         for jobs in (1, 4):
-            out_dir = prepare_dirs()
+            out_dir = prepare_dirs(f'test_parallel_build_metadata_{jobs}')
             with self.prepare(dataset, out_dir=out_dir, relax=True,
                     parallel=jobs) as app:
                 app.build()

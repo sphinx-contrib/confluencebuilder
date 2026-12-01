@@ -89,8 +89,7 @@ class ConfluenceManifest:
         try:
             yield
         finally:
-            # Preserve the serial document order regardless of worker timing.
-            self._pages = sorted(self._pages[:], key=itemgetter('id'))
+            self._pages = self._pages[:]
 
     def add_page(self, docname: str, output: str,
             out_file: Path, out_dir: Path) -> None:
@@ -201,7 +200,8 @@ class ConfluenceManifest:
         })
 
         if self._pages:
-            self.data['pages'] = self._pages
+            # Keep manifest page order independent of worker timing.
+            self.data['pages'] = sorted(self._pages, key=itemgetter('id'))
 
         manifest_path = out_dir / 'scb-manifest.json'
         with manifest_path.open('w') as fp:
