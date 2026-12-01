@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright Sphinx Confluence Builder Contributors (AUTHORS)
 
+from contextlib import contextmanager
 from pathlib import Path
 from sphinxcontrib.confluencebuilder.util import ConfluenceUtil
 import json
@@ -114,6 +115,15 @@ class ConfluenceCacheInfo:
             self.track_last_page_id(docname, pid)
 
         return pid
+
+    @contextmanager
+    def multiprocessing_hash_tracking(self, manager):
+        """Share active document hashes with parallel writers."""
+        self._active_dochash = manager.dict(self._active_dochash)
+        try:
+            yield
+        finally:
+            self._active_dochash = self._active_dochash.copy()
 
     def track_page_hash(self, docname):
         """

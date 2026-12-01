@@ -3,7 +3,6 @@
 
 from contextlib import contextmanager
 from docutils import nodes
-from multiprocessing import Manager
 from pathlib import Path
 from sphinx import addnodes
 from sphinx.util.osutil import canon_path
@@ -157,7 +156,7 @@ class ConfluenceAssetManager:
         return key, path
 
     @contextmanager
-    def multiprocessing_asset_tracking(self):
+    def multiprocessing_asset_tracking(self, manager):
         """
         setup a context to help track delayed assets when using multiprocessing
 
@@ -169,13 +168,11 @@ class ConfluenceAssetManager:
         local list.
         """
 
-        manager = Manager()
+        self._delayed_assets = manager.list(self._delayed_assets)
         try:
-            self._delayed_assets = manager.list()
             yield
-            self._delayed_assets = list(self._delayed_assets)
         finally:
-            manager.shutdown()
+            self._delayed_assets = list(self._delayed_assets)
 
     def preprocess_doctree(self, doctree, docname):
         """
