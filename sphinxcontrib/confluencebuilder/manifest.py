@@ -191,6 +191,10 @@ class ConfluenceManifest:
             out_dir: the folder to output the manifest into
         """
 
+        if self._pages:
+            # Keep manifest page order independent of worker timing.
+            self.data['pages'] = sorted(self._pages, key=itemgetter('id'))
+
         from sphinxcontrib.confluencebuilder import __version__ as scb_version
         self.data.update({
             'confluencebuilderVersion': scb_version,
@@ -198,10 +202,6 @@ class ConfluenceManifest:
             'docutilsVersion': docutils_version,
             'generated': datetime.now(UTC).isoformat(),
         })
-
-        if self._pages:
-            # Keep manifest page order independent of worker timing.
-            self.data['pages'] = sorted(self._pages, key=itemgetter('id'))
 
         manifest_path = out_dir / 'scb-manifest.json'
         with manifest_path.open('w') as fp:
