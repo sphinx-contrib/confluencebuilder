@@ -2,17 +2,23 @@
 # Copyright Sphinx Confluence Builder Contributors (AUTHORS)
 
 from base64 import b64encode
+from contextlib import contextmanager
 from datetime import UTC
 from datetime import datetime
 from docutils import __version__ as docutils_version
+from operator import itemgetter
 from pathlib import Path
 from sphinx import __version__ as sphinx_version
 from sphinx.config import Config
 from sphinxcontrib.confluencebuilder.state import ConfluenceState
 from sphinxcontrib.confluencebuilder.util import ConfluenceUtil
+from typing import TYPE_CHECKING
 from typing import Any
 import json
 import os
+
+if TYPE_CHECKING:
+    from multiprocessing.managers import ListProxy
 
 
 class ConfluenceManifest:
@@ -38,8 +44,9 @@ class ConfluenceManifest:
         """
         self.config = config
         self.state = state
+        self._pages: list[dict[str, Any]] | ListProxy[dict[str, Any]] = []
 
-        self.data = {
+        self.data: dict[str, Any] = {
             'type': 'SphinxConfluenceBuilder/Manifest',
             'spec': 1,
         }
@@ -74,6 +81,15 @@ class ConfluenceManifest:
 
         if self.config.confluence_manifest_data:
             self.data['includesData'] = True
+
+    @contextmanager
+    def multiprocessing_page_tracking(self, manager):
+        """Share manifest page records with parallel writers."""
+        self._pages = manager.list(self._pages)
+        try:
+            yield
+        finally:
+            self._pages = self._pages[:]
 
     def add_page(self, docname: str, output: str,
             out_file: Path, out_dir: Path) -> None:
@@ -124,8 +140,7 @@ class ConfluenceManifest:
         if self.config.confluence_manifest_data:
             entry['data'] = b64encode(output.encode('utf-8')).decode()
 
-        pages = self.data.setdefault('pages', [])
-        pages.append(entry)  # type: ignore [attr-defined]
+        self._pages.append(entry)
 
     def add_attachment(self, docname: str, key: str, mime: str, hash_: str,
             path: Path, out_dir: Path) -> None:
@@ -163,7 +178,7 @@ class ConfluenceManifest:
                 entry['data'] = b64encode(fp.read()).decode()
 
         attachments = self.data.setdefault('attachments', [])
-        attachments.append(entry)  # type: ignore [attr-defined]
+        attachments.append(entry)
 
     def export(self, out_dir: Path) -> None:
         """
@@ -175,6 +190,10 @@ class ConfluenceManifest:
         Args:
             out_dir: the folder to output the manifest into
         """
+
+        if self._pages:
+            # Keep manifest page order independent of worker timing.
+            self.data['pages'] = sorted(self._pages, key=itemgetter('id'))
 
         from sphinxcontrib.confluencebuilder import __version__ as scb_version
         self.data.update({

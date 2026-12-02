@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Set as AbstractSet
 from docutils import nodes
 from docutils.io import StringOutput
+from multiprocessing import Manager
 from pathlib import Path
 from sphinx import addnodes
 from sphinx import version_info as sphinx_version_info
@@ -446,9 +447,14 @@ class ConfluenceBuilder(Builder):
     def write_documents(self, docnames: AbstractSet[str]) -> None:
         # (note: this call only applies to sphinx v8.1+)
 
-        # if parallel, prepare a multiprocessing list to help track assets
+        # Share the metadata collected by document writers across processes.
         if self.parallel_ok:
-            with self.assets.multiprocessing_asset_tracking():
+            with (
+                Manager() as manager,
+                self.assets.multiprocessing_asset_tracking(manager),
+                self.manifest.multiprocessing_page_tracking(manager),
+                self._cache_info.multiprocessing_hash_tracking(manager),
+            ):
                 super().write_documents(docnames)
             return
 

@@ -572,7 +572,7 @@ def prepare_dirs(container=None, postfix=None):
 
 @contextmanager
 def prepare_sphinx(src_dir, config=None, out_dir=None, extra_config=None,
-        builder=None, relax=False):
+        builder=None, relax=False, parallel=1):
     """
     prepare a sphinx application instance
 
@@ -587,6 +587,7 @@ def prepare_sphinx(src_dir, config=None, out_dir=None, extra_config=None,
         extra_config (optional): additional configuration data to apply
         builder (optional): the builder to use
         relax (optional): do not generate warnings as errors
+        parallel (optional): number of Sphinx build processes
     """
 
     # Enable coloring of warning and other messages. Note that this can
@@ -625,6 +626,7 @@ def prepare_sphinx(src_dir, config=None, out_dir=None, extra_config=None,
         'warning': sys.stderr,     # warnings output
         'warningiserror': warnerr, # treat warnings as errors
         'verbosity': verbosity,    # verbosity
+        'parallel': parallel,      # number of build processes
     }
 
     # As of Sphinx v8.1.x, warnings will no longer generate exceptions by

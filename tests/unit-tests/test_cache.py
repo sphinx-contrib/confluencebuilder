@@ -1,12 +1,45 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright Sphinx Confluence Builder Contributors (AUTHORS)
 
+from sphinx.util.parallel import parallel_available
 from sphinxcontrib.confluencebuilder.util import temp_dir
 from tests.lib import prepare_dirs
 from tests.lib.testcase import ConfluenceTestCase
+from unittest import skipUnless
+import json
 
 
 class TestCache(ConfluenceTestCase):
+    @skipUnless(parallel_available, 'Sphinx parallel builds are unavailable')
+    def test_parallel_build_metadata(self):
+        """parallel builds retain manifest pages and document hashes"""
+        dataset = self.datasets / 'hierarchy'
+        builds = []
+
+        for jobs in (1, 4):
+            out_dir = prepare_dirs(f'test_parallel_build_metadata_{jobs}')
+            with self.prepare(dataset, out_dir=out_dir, relax=True,
+                    parallel=jobs) as app:
+                app.build()
+                self.assertEqual(app.builder.parallel_ok, jobs > 1)
+
+            pages = {
+                path.stem: path.read_bytes()
+                for path in out_dir.glob('*.conf')
+            }
+            manifest = json.loads((out_dir / 'scb-manifest.json').read_text(
+                encoding='utf-8'))
+            hashes = json.loads((out_dir / '.cache_confluence_dochash')
+                .read_text(encoding='utf-8'))
+
+            self.assertGreater(len(pages), 1)
+            self.assertEqual({page['id'] for page in manifest['pages']},
+                set(pages))
+            self.assertEqual(set(hashes), set(pages))
+            builds.append((pages, manifest['pages'], hashes))
+
+        self.assertEqual(builds[0], builds[1])
+
     def test_cache_outdated_config(self):
         """validate triggering outdated content with config change"""
         #
