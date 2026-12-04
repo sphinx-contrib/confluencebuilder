@@ -20,6 +20,8 @@ RUN apt-get update && apt-get install --assume-yes \
     graphviz \
     # PDF LaTeX support
     latexmk \
+    # Build support (e.g. Sphinx Makefile)
+    make \
     # Ensure `python` is available for any support scripts
     python-is-python3 \
     # Install pip support for easy support for installing other dependencies
