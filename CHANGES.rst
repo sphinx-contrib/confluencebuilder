@@ -1,3 +1,8 @@
+Development
+===========
+
+* Fixed issues with missing data in cache/manifests when using parallel builds
+
 3.3 (2026-11-20)
 ================
 
